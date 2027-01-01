@@ -1,7 +1,0 @@
-name: runner check
-on: [workflow_dispatch, push]
-jobs:
-  ping:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo hello
