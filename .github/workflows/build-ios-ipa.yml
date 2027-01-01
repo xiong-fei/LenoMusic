@@ -1,4 +1,4 @@
-name: Build unsigned iOS IPA
+﻿name: Build unsigned iOS IPA
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -41,7 +41,7 @@ jobs:
       - name: Package unsigned IPA
         run: |
           set -euo pipefail
-          APP="$(find build -type d -name 'LenoMusic.app' | head -n 1)"
+          APP="$(find . -type d -name 'LenoMusic.app' -print -quit)"
           if [ -z "$APP" ]; then echo "LenoMusic.app not found"; exit 1; fi
           echo "Found: $APP"
           /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"
@@ -52,7 +52,7 @@ jobs:
           cp -R "$APP" Payload/LenoMusic.app
           zip -qry LenoMusic-unsigned.ipa Payload
           ls -lh LenoMusic-unsigned.ipa
-          unzip -l LenoMusic-unsigned.ipa | head -n 25
+          unzip -l LenoMusic-unsigned.ipa | sed -n '1,25p'
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
