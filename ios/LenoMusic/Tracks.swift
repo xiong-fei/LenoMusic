@@ -190,6 +190,25 @@ struct SearchView: View {
         let songs = rows
         ScrollView {
             LazyVStack(spacing: 15) {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    TextField("搜索歌曲或歌手", text: $text)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .submitLabel(.search)
+                        .onSubmit { startSearch() }
+                    if !text.isEmpty {
+                        Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                            .buttonStyle(.plain)
+                    }
+                    Button("搜索") { startSearch() }
+                        .font(.subheadline.weight(.semibold))
+                        .buttonStyle(.borderedProminent)
+                        .buttonBorderShape(.capsule)
+                        .tint(Color.jade)
+                }
+                .padding(.horizontal, 14).padding(.vertical, 10)
+                .background(Color.secondary.opacity(0.09), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack {
                         chip(nil)
@@ -205,8 +224,6 @@ struct SearchView: View {
                 ForEach(songs) { song in SongRow(song: song, queue: songs, search: true) }
             }.padding(.horizontal, 18).padding(.vertical, 10)
         }.navigationTitle("搜索").navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "歌曲或歌手")
-            .onSubmit(of: .search) { query = text.trim; requestID = UUID() }
             .task(id: requestID) {
                 let term = query
                 results.removeAll()
@@ -221,6 +238,12 @@ struct SearchView: View {
                     }
                 }
             }
+    }
+    private func startSearch() {
+        let term = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return }
+        query = term
+        requestID = UUID()
     }
     private func chip(_ source: Source?) -> some View {
         Button(source?.rawValue ?? "全部") { filter = source }
