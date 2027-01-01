@@ -1,0 +1,63 @@
+name: Build unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-ios-ipa.yml'
+      - 'ios/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version and project targets
+        run: |
+          xcodebuild -version
+          xcodebuild -list -project ios/LenoMusic.xcodeproj
+
+      - name: Build LenoMusic (unsigned, iPhoneOS)
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project ios/LenoMusic.xcodeproj \
+            -target LenoMusic \
+            -configuration Release \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP="$(find build -type d -name 'LenoMusic.app' | head -n 1)"
+          if [ -z "$APP" ]; then echo "LenoMusic.app not found"; exit 1; fi
+          echo "Found: $APP"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist"
+          rm -rf Payload LenoMusic-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/LenoMusic.app
+          zip -qry LenoMusic-unsigned.ipa Payload
+          ls -lh LenoMusic-unsigned.ipa
+          unzip -l LenoMusic-unsigned.ipa | head -n 25
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LenoMusic-unsigned-ipa
+          path: LenoMusic-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
